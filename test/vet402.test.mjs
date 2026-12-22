@@ -59,10 +59,10 @@ test("ALLOW, WARN, and BLOCK are returned with role=payer and a bearer token", a
       assertBearer(init);
       assert.ok(init?.signal);
       if (url.includes("/resolve?")) {
-        assert.equal(url, `${VET_BASE}/resolve?method=GET&q=${encodeURIComponent(seller)}`);
+        assert.equal(url, `${VET_BASE}/resolve?method=GET&network=eip155%3A42220&q=${encodeURIComponent(seller)}`);
         return json({ resource: { resource_id: id } });
       }
-      assert.equal(url, `${VET_BASE}/resources/${id}/decision?role=payer`);
+      assert.equal(url, `${VET_BASE}/resources/${id}/decision?role=payer&network=eip155%3A42220`);
       return json({ recommendation });
     };
     const result = await checkBeforePay(seller, "GET", envWith(), fetchFn);
@@ -77,7 +77,7 @@ test("resolve without a resource is not checked", async () => {
   const fetchFn = async (url, init) => {
     calls.push(url);
     assertBearer(init);
-    assert.equal(url, `${VET_BASE}/resolve?method=POST&q=${encodeURIComponent(seller)}`);
+    assert.equal(url, `${VET_BASE}/resolve?method=POST&network=eip155%3A42220&q=${encodeURIComponent(seller)}`);
     return json({ endpoints: [] });
   };
   const result = await checkBeforePay(seller, "POST", envWith(), fetchFn);
@@ -137,7 +137,7 @@ test("second call does not resolve again", async () => {
       const method = new URL(url).searchParams.get("method");
       return json({ resource: { resource_id: `res_${method}` } });
     }
-    assert.match(url, /\/decision\?role=payer$/);
+    assert.match(url, /\/decision\?role=payer&network=eip155%3A42220$/);
     return json({ recommendation: "ALLOW" });
   };
   const env = { VET402_API_KEY: "k", VET402_BASE_URL: `${VET_BASE}/` };
@@ -148,8 +148,8 @@ test("second call does not resolve again", async () => {
   assert.equal(second.resourceId, "res_GET");
   assert.equal(otherMethod.resourceId, "res_POST");
   assert.deepEqual(calls.filter((url) => url.includes("/resolve?")), [
-    `${VET_BASE}/resolve?method=GET&q=${encodeURIComponent(seller)}`,
-    `${VET_BASE}/resolve?method=POST&q=${encodeURIComponent(seller)}`,
+    `${VET_BASE}/resolve?method=GET&network=eip155%3A42220&q=${encodeURIComponent(seller)}`,
+    `${VET_BASE}/resolve?method=POST&network=eip155%3A42220&q=${encodeURIComponent(seller)}`,
   ]);
   assert.equal(calls.filter((url) => url.includes("/decision?")).length, 3);
 });
@@ -242,8 +242,8 @@ test("the id cache is keyed by base url, method, and url", async () => {
   assert.equal(again.resourceId, "res_a");
   assert.equal(other.resourceId, "res_b");
   assert.deepEqual(calls.filter((url) => url.includes("/resolve?")), [
-    `${VET_BASE}/resolve?method=GET&q=${encodeURIComponent(seller)}`,
-    `https://other.test/api/v1/resolve?method=GET&q=${encodeURIComponent(seller)}`,
+    `${VET_BASE}/resolve?method=GET&network=eip155%3A42220&q=${encodeURIComponent(seller)}`,
+    `https://other.test/api/v1/resolve?method=GET&network=eip155%3A42220&q=${encodeURIComponent(seller)}`,
   ]);
 });
 
@@ -257,7 +257,7 @@ test("resolve encodes the method", async () => {
   };
   const result = await checkBeforePay(seller, method, envWith(), fetchFn);
   assert.equal(result.note, "vet402: url not listed");
-  assert.equal(href, `${VET_BASE}/resolve?method=${encodeURIComponent(method)}&q=${encodeURIComponent(seller)}`);
+  assert.equal(href, `${VET_BASE}/resolve?method=${encodeURIComponent(method)}&network=eip155%3A42220&q=${encodeURIComponent(seller)}`);
 });
 
 test("the id cache drops the oldest entry past 500", async () => {
@@ -437,7 +437,7 @@ test("ALLOW and WARN pay, with role=payer and a bearer token", async () => {
       const id = sellerUrl.endsWith("/allow") ? "res_allow" : "res_warn";
       return json({ resource: { resource_id: id } });
     }
-    assert.match(url, /\/decision\?role=payer$/);
+    assert.match(url, /\/decision\?role=payer&network=eip155%3A42220$/);
     const id = url.includes("res_allow") ? "res_allow" : "res_warn";
     return json({ recommendation: id === "res_allow" ? "ALLOW" : "WARN" });
   }, async ({ s, p, payer, vetCalls }) => {
@@ -465,7 +465,7 @@ test("BLOCK pays nothing and leaves the spend record unchanged", async () => {
       assert.equal(new URL(url).searchParams.get("method"), "POST");
       return json({ resource: { resource_id: id } });
     }
-    assert.equal(url, `${VET_BASE}/resources/${id}/decision?role=payer`);
+    assert.equal(url, `${VET_BASE}/resources/${id}/decision?role=payer&network=eip155%3A42220`);
     return json({ recommendation: "BLOCK" });
   }, async ({ s, p, payer }) => {
     useVetEnv();
@@ -516,10 +516,10 @@ test("altana BLOCK does not ask the seller", async () => {
     const url = requestUrl(input);
     assertBearer(init);
     if (url.includes("/resolve?")) {
-      assert.equal(url, `${VET_BASE}/resolve?method=POST&q=${encodeURIComponent(sellerUrl)}`);
+      assert.equal(url, `${VET_BASE}/resolve?method=POST&network=eip155%3A42220&q=${encodeURIComponent(sellerUrl)}`);
       return json({ resource: { resource_id: id } });
     }
-    assert.equal(url, `${VET_BASE}/resources/${id}/decision?role=payer`);
+    assert.equal(url, `${VET_BASE}/resources/${id}/decision?role=payer&network=eip155%3A42220`);
     return json({ recommendation: "BLOCK" });
   };
   try {
